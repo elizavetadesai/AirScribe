@@ -82,10 +82,10 @@ export function ResultCard({ result, targetLetter, trail, aspect, onNext, onRetr
       </div>
 
       <div className="space-y-4 mb-6">
-        <ScoreBar label="Shape accuracy" value={result.accuracy_score} color="forest"
+        <ScoreBar label="Shape similarity" value={result.accuracy_score} color="forest"
           help="How closely your drawing matches the target shape." />
         <ScoreBar label="Movement smoothness" value={result.smoothness_score} color="sand"
-          help="Steady, flowing movement scores higher than shaky or stop-start movement." />
+          help="Experimental estimate from the recorded path; camera tracking can affect this value." />
       </div>
 
       <p className="text-sm text-[var(--color-muted)] mb-6 leading-relaxed border-t border-[var(--color-border)] pt-4">

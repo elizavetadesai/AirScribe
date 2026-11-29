@@ -51,6 +51,12 @@ def main():
         "trained_epoch": ck.get("epoch"), "val": ck.get("val"), "test_people": ck.get("test_people"),
         "exported": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "source_checkpoint": str(args.ckpt),
+        "components": ck.get("components"),
+        "augmentation_config": ck.get("augmentation_config"),
+        "dataset_sha256": ck.get("dataset_sha256"),
+        "split_strategy": ck.get("split_strategy"),
+        "initialized_from": ck.get("initialized_from", "see source checkpoint"),
+        "score_definition": "Shape similarity is geometric only; recognition confidence is separate.",
     }
     if args.bounds and args.bounds.exists():
         meta["score_bounds"] = json.loads(args.bounds.read_text())
@@ -73,6 +79,15 @@ def main():
         torch_out = model(img, seq).numpy()
     diff = float(np.abs(onnx_out - torch_out).max())
     print(f"ONNX vs PyTorch max abs difference: {diff:.2e}  ({'OK' if diff < 1e-3 else 'CHECK THIS'})")
+    if not np.isfinite(diff) or diff >= 1e-3:
+        raise RuntimeError("ONNX parity check failed; do not deploy this export")
+    # Backend requests use batch size one. Verify it separately from export.
+    one_feeds = {k: v[:1] for k, v in feeds.items()}
+    one = sess.run(None, one_feeds)[0]
+    with torch.no_grad():
+        expected = model(img[:1], seq[:1]).numpy()
+    np.testing.assert_allclose(one, expected, atol=1e-3, rtol=1e-3)
+    print("Batch-one inference parity: OK")
 
 
 if __name__ == "__main__":

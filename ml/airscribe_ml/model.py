@@ -7,6 +7,14 @@
 mode="cnn" or "gru" uses one branch with its own linear head (for the
 ablation), mode="fusion" uses both. The CNN is the computer-vision part: it
 reads the drawing as a picture. The GRU reads how the fingertip moved over time.
+
+mode="spatial" retains a 4x4 CNN feature grid instead of globally pooling to
+1x1, preserving relative stroke placement. "spatial_fusion" combines that
+branch with the GRU. Both retain the original input and class contracts.
+"spatial_ensemble" averages probabilities from separately trained spatial and
+spatial_fusion models with fixed equal weights.
+"geometry" uses ordered x/y, directions and turning in a temporal CNN, ignoring
+timing. "geometry_ensemble" equally averages spatial and geometry probabilities.
 """
 from __future__ import annotations
 
@@ -29,11 +37,11 @@ def _block(cin: int, cout: int) -> nn.Sequential:
 
 
 class CNNBranch(nn.Module):
-    def __init__(self, emb: int = EMB, dropout: float = 0.2):
+    def __init__(self, emb: int = EMB, dropout: float = 0.2, grid: int = 1):
         super().__init__()
         self.features = nn.Sequential(_block(1, 32), _block(32, 64), _block(64, 128))  # 64->8 px
-        self.pool = nn.AdaptiveAvgPool2d(1)
-        self.proj = nn.Sequential(nn.Flatten(), nn.Dropout(dropout), nn.Linear(128, emb), nn.ReLU(inplace=True))
+        self.pool = nn.AdaptiveAvgPool2d(grid)
+        self.proj = nn.Sequential(nn.Flatten(), nn.Dropout(dropout), nn.Linear(128 * grid * grid, emb), nn.ReLU(inplace=True))
 
     def forward(self, img: torch.Tensor) -> torch.Tensor:  # (B,1,64,64)
         return self.proj(self.pool(self.features(img)))
@@ -52,23 +60,100 @@ class GRUBranch(nn.Module):
         return self.proj(torch.cat([last, out.mean(1)], dim=1))
 
 
+class GeometryBranch(nn.Module):
+    """Ordered position, direction and turning; ignores unreliable timing."""
+    def __init__(self):
+        super().__init__()
+        layers=[]
+        for cin,cout,k,d in [(6,64,7,1),(64,96,5,2),(96,128,3,4)]:
+            layers.extend([nn.Conv1d(cin,cout,k,padding=d*(k//2),dilation=d,bias=False),nn.BatchNorm1d(cout),nn.ReLU()])
+        self.features=nn.Sequential(*layers)
+        self.proj=nn.Sequential(nn.AdaptiveAvgPool1d(8),nn.Flatten(),nn.Dropout(.2),nn.Linear(128*8,128),nn.ReLU())
+
+    def forward(self,seq):
+        xy=seq[:,:,:2]
+        delta=xy[:,1:]-xy[:,:-1]
+        direction=delta/torch.sqrt((delta*delta).sum(-1,keepdim=True).clamp_min(1e-8))
+        direction=F.pad(direction,(0,0,1,0))
+        prev=F.pad(direction[:,:-1],(0,0,1,0))
+        dot=(direction*prev).sum(-1,keepdim=True)
+        cross=(prev[:,:,0]*direction[:,:,1]-prev[:,:,1]*direction[:,:,0]).unsqueeze(-1)
+        return self.proj(self.features(torch.cat([xy,direction,dot,cross],-1).transpose(1,2)))
+
+
+class ResidualBlock(nn.Module):
+    """Two convolutions with a learned projection only at scale changes."""
+    def __init__(self, cin, cout, stride=1):
+        super().__init__()
+        self.body = nn.Sequential(
+            nn.Conv2d(cin, cout, 3, stride=stride, padding=1, bias=False),
+            nn.BatchNorm2d(cout), nn.ReLU(inplace=True),
+            nn.Conv2d(cout, cout, 3, padding=1, bias=False), nn.BatchNorm2d(cout))
+        self.skip = nn.Identity() if cin == cout and stride == 1 else nn.Sequential(
+            nn.Conv2d(cin, cout, 1, stride=stride, bias=False), nn.BatchNorm2d(cout))
+
+    def forward(self, x):
+        return F.relu(self.body(x) + self.skip(x))
+
+
+class ResidualSpatialBranch(nn.Module):
+    """Small residual image encoder; retain a 4x4 grid for stroke placement."""
+    def __init__(self):
+        super().__init__()
+        self.features = nn.Sequential(
+            nn.Conv2d(1, 16, 3, padding=1, bias=False), nn.BatchNorm2d(16), nn.ReLU(),
+            ResidualBlock(16, 16, 2), ResidualBlock(16, 16),
+            ResidualBlock(16, 32, 2), ResidualBlock(32, 32),
+            ResidualBlock(32, 64, 2), ResidualBlock(64, 64))
+        self.proj = nn.Sequential(nn.AdaptiveAvgPool2d(4), nn.Flatten(),
+            nn.Dropout(.2), nn.Linear(64 * 4 * 4, EMB), nn.ReLU())
+
+    def forward(self, image):
+        return self.proj(self.features(image))
+
+
 class AirScribeNet(nn.Module):
     def __init__(self, mode: str = "fusion", num_classes: int = NUM_CLASSES,
                  modality_dropout: float = 0.15):
         super().__init__()
-        assert mode in ("cnn", "gru", "fusion")
+        if mode=='residual_spatial':
+            self.mode=mode; self.cnn=ResidualSpatialBranch(); self.head=nn.Linear(EMB,num_classes)
+            return
+        if mode=='geometry':
+            self.mode=mode;self.geometry=GeometryBranch();self.head=nn.Linear(128,num_classes)
+            return
+        if mode=='geometry_ensemble':
+            self.mode=mode;self.spatial=AirScribeNet('spatial',num_classes);self.geometry=AirScribeNet('geometry',num_classes)
+            return
+        if mode == "spatial_ensemble":
+            self.mode = mode
+            self.spatial = AirScribeNet("spatial", num_classes)
+            self.spatial_fusion = AirScribeNet("spatial_fusion", num_classes)
+            return
+        assert mode in ("cnn", "gru", "fusion", "spatial", "spatial_fusion")
         self.mode = mode
         self.modality_dropout = modality_dropout
-        self.cnn = CNNBranch() if mode in ("cnn", "fusion") else None
-        self.gru = GRUBranch() if mode in ("gru", "fusion") else None
-        if mode == "fusion":
+        self.cnn = CNNBranch(grid=4 if mode.startswith("spatial") else 1) if mode != "gru" else None
+        self.gru = GRUBranch() if mode in ("gru", "fusion", "spatial_fusion") else None
+        if mode in ("fusion", "spatial_fusion"):
             self.head = nn.Sequential(nn.Linear(2 * EMB, 128), nn.ReLU(inplace=True), nn.Dropout(0.3),
                                       nn.Linear(128, num_classes))
         else:
             self.head = nn.Linear(EMB, num_classes)
 
     def forward(self, img: torch.Tensor, seq: torch.Tensor) -> torch.Tensor:
-        if self.mode == "cnn":
+        if self.mode=='geometry':return self.head(self.geometry(seq))
+        if self.mode=='geometry_ensemble':
+            a=F.log_softmax(self.spatial(img,seq),dim=1)
+            b=F.log_softmax(self.geometry(img,seq),dim=1)
+            return torch.logsumexp(torch.stack([a,b]),dim=0)-0.6931471805599453
+        if self.mode == "spatial_ensemble":
+            # Equal probability average, encoded as log-probabilities so the
+            # existing backend softmax contract remains unchanged.
+            a = F.log_softmax(self.spatial(img, seq), dim=1)
+            b = F.log_softmax(self.spatial_fusion(img, seq), dim=1)
+            return torch.logsumexp(torch.stack([a, b]), dim=0) - 0.6931471805599453
+        if self.mode in ("cnn", "spatial", "residual_spatial"):
             return self.head(self.cnn(img))
         if self.mode == "gru":
             return self.head(self.gru(seq))

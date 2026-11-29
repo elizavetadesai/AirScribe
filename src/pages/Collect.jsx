@@ -11,6 +11,7 @@ import { TARGETS, getTarget } from '../config/targets'
 import { useCamera } from '../hooks/useCamera'
 import { useHandTracker } from '../hooks/useHandTracker'
 import { videoAspect } from '../utils/trail'
+import { collectionContext, finishCollectionAttempt } from '../utils/collectionAttempt'
 import { USE_MOCK, collectDelete, collectNewParticipant, collectUpload } from '../api/endpoints'
 
 /**
@@ -100,6 +101,7 @@ export default function Collect() {
   const [uploadError, setUploadError] = useState(null)
   const samplesRef = useRef(samples)
   const syncingRef = useRef(false)
+  const attemptRef = useRef(null)
 
   const camera = useCamera()
   const tracker = useHandTracker(camera.videoRef)
@@ -243,20 +245,23 @@ export default function Collect() {
   }, [uploadMode, syncUploads])
 
   const start = useCallback(() => {
-    if (!ready || !tracker.isReady || !camera.active) return
+    if (phase !== 'idle' || attemptRef.current || !ready || !tracker.isReady || !camera.active) return
+    attemptRef.current = collectionContext({ participant: pid, label: target, hand, note, server: uploadMode, assigned })
     setMessage(null)
     tracker.startRecording()
     setPhase('recording')
-  }, [ready, tracker, camera.active])
+  }, [phase, ready, tracker, camera.active, pid, target, hand, note, uploadMode, assigned])
 
   const stop = useCallback(() => {
+    if (!attemptRef.current) return
     const pts = tracker.stopRecording()
     const aspect = videoAspect(camera.videoRef.current)
-    setPending({ points: pts, aspect })
+    setPending(finishCollectionAttempt(attemptRef.current, pts, aspect))
     setPhase('review')
   }, [tracker, camera.videoRef])
 
   const discard = useCallback(() => {
+    attemptRef.current = null
     setPending(null)
     tracker.clearTrail()
     setPhase('idle')
@@ -272,20 +277,21 @@ export default function Collect() {
     }
     const dur = (pts[pts.length - 1][2] - pts[0][2]) / 1000
     const sample = {
-      participant: pid, label: target, hand, note: note.trim(),
+      participant: pending.participant, label: pending.label, hand: pending.hand, note: pending.note,
       fps: dur > 0 ? Math.round(((pts.length - 1) / dur) * 10) / 10 : null,
       aspect: Math.round(pending.aspect * 10000) / 10000,
       created: new Date().toISOString(), app: 'airscribe-collect', points: pts,
-      client_id: newClientId(), server: uploadMode, serverId: uploadMode && pid === assigned, uploaded: false,
+      client_id: newClientId(), server: pending.server, serverId: pending.serverId, uploaded: false,
     }
     persist(prev => [...prev, sample])
     if (uploadMode) setTimeout(syncUploads, 0)
+    attemptRef.current = null
     setPending(null)
     tracker.clearTrail()
     setPhase('idle')
-    setMessage({ variant: 'success', text: `Saved ${t.name} (${counts[target] + 1}/${goal}).` })
+    setMessage({ variant: 'success', text: `Saved ${getTarget(pending.label).name}.` })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pending, pid, target, hand, note, samples, tracker, counts, goal, uploadMode, syncUploads, assigned])
+  }, [pending, tracker, uploadMode, syncUploads])
 
   function undoLast() {
     const last = mine[mine.length - 1]
@@ -300,6 +306,7 @@ export default function Collect() {
 
   useEffect(() => {
     function onKey(e) {
+      if (e.repeat) return
       if (isTyping(document.activeElement)) return
       // A clicked button/checkbox keeps focus; drop it so the key doesn't also "click" it
       if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur()
@@ -369,14 +376,14 @@ export default function Collect() {
             <div className="grid grid-cols-2 gap-3">
               <label className="text-xs text-[var(--color-muted)] space-y-1">
                 <span>{uploadMode ? 'Anonymous ID (given by the server)' : 'Anonymous ID (e.g. P01)'}</span>
-                <input value={participant} onChange={e => setParticipant(e.target.value)} maxLength={12}
+                <input value={participant} disabled={phase !== 'idle'} onChange={e => setParticipant(e.target.value)} maxLength={12}
                   readOnly={uploadMode} placeholder={assigning ? 'Getting an ID…' : ''}
                   tabIndex={uploadMode ? -1 : undefined} aria-readonly={uploadMode || undefined}
                   className={`w-full h-11 px-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] uppercase${uploadMode ? ' pointer-events-none select-none' : ''}`} />
               </label>
               <label className="text-xs text-[var(--color-muted)] space-y-1">
                 <span>Drawing hand</span>
-                <select value={hand} onChange={e => setHand(e.target.value)}
+                <select value={hand} disabled={phase !== 'idle'} onChange={e => setHand(e.target.value)}
                   className="w-full h-11 px-3 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)]">
                   <option value="right">Right</option>
                   <option value="left">Left</option>
@@ -466,7 +473,7 @@ export default function Collect() {
                   </div>
                 </div>
               </div>
-              <select aria-label="Choose target manually" value={manualTarget}
+              <select aria-label="Choose target manually" value={manualTarget} disabled={phase !== 'idle'}
                 onChange={e => { setManualTarget(e.target.value); e.target.blur() /* so Space starts recording */ }}
                 className="h-11 px-2 rounded border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] text-xs">
                 <option value="">Auto (fewest)</option>
@@ -489,7 +496,7 @@ export default function Collect() {
             <Card>
               <span className="label-caps block mb-3">Check this attempt ({pending.points.length} points)</span>
               <div className="flex justify-center">
-                <TrailReplay points={pending.points} target={target} aspect={pending.aspect} size={200} />
+                <TrailReplay points={pending.points} target={pending.label} aspect={pending.aspect} size={200} />
               </div>
               <div className="grid grid-cols-2 gap-3 mt-3">
                 <Button variant="secondary" onClick={discard}>
@@ -551,16 +558,16 @@ export default function Collect() {
                 onClick={() => download(`airscribe_all_${stamp()}.json`, samples)}>
                 Download all
               </Button>
-              <Button size="md" variant="secondary" disabled={!mine.length}
+              <Button size="md" variant="secondary" disabled={!mine.length || phase !== 'idle'}
                 onClick={undoLast}>
                 Undo last
               </Button>
               {!confirmClear ? (
-                <Button size="md" variant="danger" disabled={!samples.length} onClick={() => setConfirmClear(true)}>
+                <Button size="md" variant="danger" disabled={!samples.length || phase !== 'idle'} onClick={() => setConfirmClear(true)}>
                   Clear all
                 </Button>
               ) : (
-                <Button size="md" variant="danger" onClick={() => { persist([]); setConfirmClear(false) }}>
+                <Button size="md" variant="danger" disabled={phase !== 'idle'} onClick={() => { persist([]); setConfirmClear(false) }}>
                   Confirm: delete {samples.length} samples
                 </Button>
               )}
