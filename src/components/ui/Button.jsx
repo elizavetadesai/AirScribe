@@ -11,7 +11,7 @@ const variants = {
 const sizes = {
   sm: 'h-9 px-4 text-xs tracking-wide',
   md: 'h-11 px-5 text-sm',
-  lg: 'h-13 px-7 text-base',
+  lg: 'h-12 px-7 text-base',
   xl: 'h-14 px-8 text-base',
 }
 
@@ -26,7 +26,7 @@ export function Button({
   return (
     <button
       className={clsx(
-        'inline-flex items-center justify-center gap-2 font-medium rounded',
+        'inline-flex items-center justify-center gap-2 font-medium rounded-full',
         'tracking-wide transition-all duration-200 cursor-pointer',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
         'disabled:opacity-50 disabled:cursor-not-allowed',

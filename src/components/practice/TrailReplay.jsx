@@ -16,7 +16,7 @@ const REPLAY_DURATION_MS = 1500
  *   size      — canvas size in px
  */
 export function TrailReplay({
-  points = [], target = '', letter, aspect = DEFAULT_ASPECT, color = '#1f4f36', showIdeal = true, size = 220,
+  points = [], target = '', letter, aspect = DEFAULT_ASPECT, color = '#556F39', showIdeal = true, size = 220,
 }) {
   const canvasRef = useRef(null)
   const rafRef = useRef(null)
@@ -30,7 +30,7 @@ export function TrailReplay({
     const w = canvas.width
     const h = canvas.height
     ctx.clearRect(0, 0, w, h)
-    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim() || '#f7f2eb'
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--canvas-bg').trim() || '#F6EFE6'
     ctx.fillRect(0, 0, w, h)
 
     // Ideal shape, fitted the same way as the trail so they line up
@@ -39,7 +39,7 @@ export function TrailReplay({
       const all = outline.flat()
       const map = fitToBox(all, w)
       ctx.save()
-      ctx.strokeStyle = 'rgba(100, 80, 55, 0.18)'
+      ctx.strokeStyle = 'rgba(122, 94, 76, 0.2)'
       ctx.lineWidth = 10
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'

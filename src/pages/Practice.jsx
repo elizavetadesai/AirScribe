@@ -237,7 +237,7 @@ export default function Practice() {
                   <button
                     onClick={handleStart}
                     disabled={!canStart}
-                    className="w-full h-14 label-caps text-[var(--color-surface)] bg-forest-700 hover:bg-forest-800 disabled:bg-forest-300 dark:disabled:bg-forest-900 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 focus-visible:ring-offset-2"
+                    className="w-full h-14 label-caps text-oat-50 bg-forest-700 hover:bg-forest-800 disabled:bg-forest-300 dark:disabled:bg-forest-900 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 focus-visible:ring-offset-2"
                     aria-label={`Start recording ${target.name}`}
                   >
                     Start

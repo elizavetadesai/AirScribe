@@ -17,13 +17,13 @@ export function TrendLine({ data = [] }) {
         <CartesianGrid strokeDasharray="2 4" stroke="rgba(100,80,55,0.1)" />
         <XAxis
           dataKey="date"
-          tick={{ fontSize: 11, fill: '#9e8e78', fontFamily: 'Inter' }}
+          tick={{ fontSize: 11, fill: '#9C8574', fontFamily: 'Inter' }}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
           domain={[0, 100]}
-          tick={{ fontSize: 11, fill: '#9e8e78', fontFamily: 'Inter' }}
+          tick={{ fontSize: 11, fill: '#9C8574', fontFamily: 'Inter' }}
           tickLine={false}
           axisLine={false}
         />
@@ -37,23 +37,23 @@ export function TrendLine({ data = [] }) {
             fontFamily: 'Inter',
           }}
         />
-        <Legend wrapperStyle={{ fontSize: 11, color: '#9e8e78', fontFamily: 'Inter' }} />
+        <Legend wrapperStyle={{ fontSize: 11, color: '#9C8574', fontFamily: 'Inter' }} />
         <Line
           type="monotone"
           dataKey="accuracy"
           name="Shape accuracy"
-          stroke="#1f4f36"
+          stroke="#556F39"
           strokeWidth={2}
-          dot={{ r: 2.5, fill: '#1f4f36' }}
+          dot={{ r: 2.5, fill: '#556F39' }}
           activeDot={{ r: 4 }}
         />
         <Line
           type="monotone"
           dataKey="smoothness"
           name="Smoothness"
-          stroke="#b8824e"
+          stroke="#D2506B"
           strokeWidth={2}
-          dot={{ r: 2.5, fill: '#b8824e' }}
+          dot={{ r: 2.5, fill: '#D2506B' }}
           activeDot={{ r: 4 }}
         />
       </LineChart>

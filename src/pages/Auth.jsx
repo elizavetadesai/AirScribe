@@ -41,17 +41,17 @@ export default function Auth() {
       {/* Left panel — branding */}
       <div className="hidden lg:flex lg:w-5/12 bg-forest-800 dark:bg-forest-900 flex-col justify-between p-12">
         <div>
-          <span className="label-caps text-forest-300">AirScribe</span>
+          <span className="font-display text-lg font-bold tracking-tight text-forest-200">AirScribe</span>
         </div>
         <div>
           <h1 className="font-display text-5xl font-bold text-cream-100 leading-tight mb-6">
             Rehabilitation<br />through motion.
           </h1>
-          <p className="text-forest-300 text-sm leading-relaxed max-w-xs">
+          <p className="text-forest-200 text-sm leading-relaxed max-w-xs">
             Home exercises for fine motor control and eye–hand coordination after a stroke and in neurodegenerative or neurodevelopmental conditions, followed by your physiotherapist. Draw shapes and letters in the air with your index finger — your browser tracks every movement privately, without recording any video.
           </p>
         </div>
-        <p className="text-xs text-forest-500 leading-relaxed max-w-xs">
+        <p className="text-xs text-forest-300 leading-relaxed max-w-xs">
           {DISCLAIMER}
         </p>
       </div>
@@ -61,7 +61,7 @@ export default function Auth() {
         <div className="w-full max-w-sm animate-fade-in">
           {/* Mobile wordmark */}
           <div className="lg:hidden mb-10">
-            <span className="label-caps text-forest-700 dark:text-forest-400">AirScribe</span>
+            <span className="font-display text-lg font-bold tracking-tight text-forest-700 dark:text-forest-400">AirScribe</span>
             <h1 className="font-display text-3xl font-bold text-[var(--color-text)] mt-2">
               Rehabilitation<br />through motion.
             </h1>
@@ -77,7 +77,7 @@ export default function Auth() {
                 key={key}
                 onClick={() => { setMode(key); setError(null) }}
                 className={[
-                  'flex-1 pb-3 text-xs tracking-widest uppercase font-medium transition-colors focus-visible:outline-none min-h-[44px]',
+                  'flex-1 pb-3 text-sm font-medium transition-colors focus-visible:outline-none min-h-[44px]',
                   mode === key
                     ? 'text-[var(--color-forest)] border-b-2 border-forest-700 dark:border-forest-400 -mb-px'
                     : 'text-[var(--color-muted)] hover:text-[var(--color-text)]',
@@ -151,7 +151,7 @@ export default function Auth() {
                         onChange={() => setRole(value)}
                         className="sr-only"
                       />
-                      <span className="text-xs tracking-widest uppercase font-medium">{label}</span>
+                      <span className="text-sm font-medium">{label}</span>
                     </label>
                   ))}
                 </div>

@@ -138,7 +138,7 @@ export default function History() {
                       <td className="px-4 py-3">
                         <span
                           className="inline-flex items-center gap-2"
-                          style={{ color: correct ? '#1f4f36' : '#b8824e' }}
+                          style={{ color: correct ? '#556F39' : '#D2506B' }}
                         >
                           <TargetGlyph id={session.predicted_letter} size={28} />
                           <span className="text-xs">{targetName(session.predicted_letter)}</span>
@@ -191,7 +191,7 @@ export default function History() {
                 points={selected.points || []}
                 target={selected.target_letter}
                 size={240}
-                color={selected.target_letter === selected.predicted_letter ? '#1f4f36' : '#b8824e'}
+                color={selected.target_letter === selected.predicted_letter ? '#556F39' : '#D2506B'}
               />
             </div>
 

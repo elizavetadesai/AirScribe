@@ -76,16 +76,16 @@ export function ResultCard({ result, targetLetter, trail, aspect, onNext, onRetr
           points={trail}
           target={targetLetter}
           aspect={aspect}
-          color={isCorrect ? '#1f4f36' : '#b8824e'}
+          color={isCorrect ? '#556F39' : '#D2506B'}
           size={180}
         />
       </div>
 
       <div className="space-y-4 mb-6">
-        <ScoreBar label="Shape accuracy" value={result.accuracy_score} color="forest"
+        <ScoreBar label="Shape similarity" value={result.accuracy_score} color="forest"
           help="How closely your drawing matches the target shape." />
         <ScoreBar label="Movement smoothness" value={result.smoothness_score} color="sand"
-          help="Steady, flowing movement scores higher than shaky or stop-start movement." />
+          help="Experimental estimate from the recorded path; camera tracking can affect this value." />
       </div>
 
       <p className="text-sm text-[var(--color-muted)] mb-6 leading-relaxed border-t border-[var(--color-border)] pt-4">
@@ -102,7 +102,7 @@ export function ResultCard({ result, targetLetter, trail, aspect, onNext, onRetr
         </button>
         <button
           onClick={onNext}
-          className="h-12 label-caps text-[var(--color-surface)] bg-forest-700 hover:bg-forest-800 dark:bg-forest-600 dark:hover:bg-forest-500 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 focus-visible:ring-offset-2"
+          className="h-12 label-caps text-oat-50 bg-forest-700 hover:bg-forest-800 dark:bg-forest-600 dark:hover:bg-forest-500 rounded transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 focus-visible:ring-offset-2"
           aria-label="Go to the next target"
         >
           Next target

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <!-- Forest green rounded background -->
-  <rect width="32" height="32" rx="7" fill="#1f4f36"/>
+  <rect width="32" height="32" rx="7" fill="#556F39"/>
   <!-- Stylised "A" lettermark in cream — Georgia ensures consistent serif rendering -->
   <text
     x="16"
@@ -9,7 +9,7 @@
     font-weight="700"
     font-family="Georgia, 'Times New Roman', serif"
     text-anchor="middle"
-    fill="#f5f0e8"
+    fill="#FFFDFA"
     letter-spacing="-0.5"
   >A</text>
 </svg>

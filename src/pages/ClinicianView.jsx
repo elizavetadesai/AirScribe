@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getPatients, getPatientHistory, linkPatient } from '../api/endpoints'
 import { Button } from '../components/ui/Button'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { TILE_TONES } from '../config/theme'
 import { Alert } from '../components/ui/Alert'
 import { LoadingOverlay } from '../components/ui/Spinner'
 import { Badge } from '../components/ui/Badge'
@@ -210,12 +211,14 @@ export default function ClinicianView() {
             <>
               <div className="grid grid-cols-3 gap-3">
                 {[
-                  { label: 'Sessions', value: patientHistory.length },
-                  { label: 'Accuracy', value: `${accuracy}%` },
-                  { label: 'Correct', value: totalCorrect },
-                ].map(({ label, value }) => (
-                  <Card key={label} className="text-center">
-                    <div className="font-display text-3xl font-bold text-forest-700 dark:text-forest-400">
+                  { label: 'Sessions', value: patientHistory.length, tone: 'matcha',
+                    text: 'text-matcha-700 dark:text-matcha-300' },
+                  { label: 'Accuracy', value: `${accuracy}%`, tone: 'strawberry',
+                    text: 'text-strawberry-700 dark:text-strawberry-300' },
+                  { label: 'Correct', value: totalCorrect, tone: 'latte', text: 'text-mocha-700 dark:text-oat-200' },
+                ].map(({ label, value, tone, text }) => (
+                  <Card key={label} className={`text-center ${TILE_TONES[tone]}`}>
+                    <div className={`font-display text-3xl font-bold ${text}`}>
                       {value}
                     </div>
                     <div className="label-caps mt-2">{label}</div>
@@ -229,7 +232,7 @@ export default function ClinicianView() {
               </Card>
 
               <Card>
-                <CardHeader><CardTitle>Per-recognised correctly</CardTitle></CardHeader>
+                <CardHeader><CardTitle>Accuracy per target</CardTitle></CardHeader>
                 <LetterHeatmap data={letterData} />
               </Card>
             </>

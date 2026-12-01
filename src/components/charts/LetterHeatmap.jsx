@@ -13,13 +13,13 @@ export function LetterHeatmap({ data = [] }) {
         <XAxis
           dataKey="label"
           interval={0}
-          tick={{ fontSize: 10, fontWeight: 600, fill: '#7a6a56', fontFamily: 'Inter' }}
+          tick={{ fontSize: 10, fontWeight: 600, fill: '#7D6556', fontFamily: 'Inter' }}
           tickLine={false}
           axisLine={false}
         />
         <YAxis
           domain={[0, 100]}
-          tick={{ fontSize: 11, fill: '#9e8e78', fontFamily: 'Inter' }}
+          tick={{ fontSize: 11, fill: '#9C8574', fontFamily: 'Inter' }}
           tickLine={false}
           axisLine={false}
         />
@@ -44,10 +44,10 @@ export function LetterHeatmap({ data = [] }) {
                 !entry.attempted
                   ? 'rgba(100,80,55,0.1)'
                   : entry.accuracy >= 80
-                  ? '#1f4f36'
+                  ? '#556F39'
                   : entry.accuracy >= 60
-                  ? '#5a8a6a'
-                  : '#b8824e'
+                  ? '#89A663'
+                  : '#D2506B'
               }
             />
           ))}

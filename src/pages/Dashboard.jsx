@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getHistory } from '../api/endpoints'
 import { useAuth } from '../contexts/AuthContext'
 import { Card, CardHeader, CardTitle } from '../components/ui/Card'
+import { TILE_TONES } from '../config/theme'
 import { Alert } from '../components/ui/Alert'
 import { LoadingOverlay } from '../components/ui/Spinner'
 import { TrendLine } from '../components/charts/TrendLine'
@@ -67,10 +68,10 @@ function computeLetterData(sessions) {
   ).filter(Boolean)
 }
 
-function StatCard({ label, children }) {
+function StatCard({ label, tone = 'latte', children }) {
   return (
-    <Card>
-      <span className="label-caps block mb-4">{label}</span>
+    <Card className={TILE_TONES[tone]}>
+      <span className="label-caps block mb-4 text-[var(--color-text)] opacity-80">{label}</span>
       {children}
     </Card>
   )
@@ -137,18 +138,18 @@ export default function Dashboard() {
         <>
           {/* Top row */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <StatCard label="Streak">
+            <StatCard label="Streak" tone="strawberry">
               <StreakBadge current={streak.current} best={streak.best} />
             </StatCard>
 
-            <StatCard label="This week">
+            <StatCard label="This week" tone="matcha">
               <div className="flex items-end gap-2 mb-3">
                 <span className="font-display text-5xl font-bold text-forest-700 dark:text-forest-400 leading-none">
                   {weekCount}
                 </span>
                 <span className="text-[var(--color-muted)] pb-1">/ {WEEKLY_GOAL} sessions</span>
               </div>
-              <div className="h-1 bg-cream-300 dark:bg-bark-700 rounded-full overflow-hidden">
+              <div className="h-1.5 bg-white/70 dark:bg-mocha-900/60 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-forest-600 rounded-full transition-all duration-700"
                   style={{ width: `${weekPct}%` }}
@@ -163,12 +164,12 @@ export default function Dashboard() {
               </p>
             </StatCard>
 
-            <StatCard label="Overall accuracy">
+            <StatCard label="Overall accuracy" tone="latte">
               <div className="flex items-center gap-4">
-                <span className="font-display text-5xl font-bold text-forest-700 dark:text-forest-400 leading-none">
+                <span className="font-display text-5xl font-bold text-mocha-700 dark:text-oat-200 leading-none">
                   {accuracy}%
                 </span>
-                <div className="text-sm text-[var(--color-muted)]">
+                <div className="text-sm text-mocha-600 dark:text-oat-300">
                   <div>{totalCorrect} correct</div>
                   <div>{sessions.length - totalCorrect} to improve</div>
                 </div>
@@ -183,10 +184,10 @@ export default function Dashboard() {
               <TrendLine data={trend} />
             </Card>
             <Card>
-              <CardHeader><CardTitle>Per-recognised correctly</CardTitle></CardHeader>
+              <CardHeader><CardTitle>Accuracy per target</CardTitle></CardHeader>
               <LetterHeatmap data={letterData} />
               <p className="label-caps mt-3">
-                Dark green = great &ensp;·&ensp; Light green = good &ensp;·&ensp; Sand = needs practice
+                Dark matcha = great &ensp;·&ensp; Light matcha = good &ensp;·&ensp; Strawberry = needs practice
               </p>
             </Card>
           </div>

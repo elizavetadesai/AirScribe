@@ -39,7 +39,7 @@ export function Alert({ children, variant = 'info', title, className = '', role:
     >
       <span className={v.text}><v.Icon /></span>
       <div className={clsx('flex-1 text-sm leading-relaxed', v.text)}>
-        {title && <p className="font-semibold mb-0.5 text-xs tracking-widest uppercase">{title}</p>}
+        {title && <p className="font-semibold mb-0.5 text-sm">{title}</p>}
         <p>{children}</p>
       </div>
     </div>

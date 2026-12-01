@@ -49,7 +49,7 @@ export function Navbar() {
         {/* Wordmark */}
         <Link
           to={user ? (user.role === 'clinician' ? '/clinician' : '/practice') : '/auth'}
-          className="font-display text-sm font-semibold tracking-widest uppercase text-[var(--color-forest)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 rounded px-1"
+          className="font-display text-lg font-bold tracking-tight text-[var(--color-forest)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600 rounded px-1"
           aria-label="AirScribe home"
         >
           AirScribe
@@ -65,7 +65,7 @@ export function Navbar() {
                   <Link
                     to={to}
                     className={[
-                      'px-3 py-1.5 rounded text-xs tracking-widest uppercase font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600',
+                      'px-3.5 py-1.5 rounded-full text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest-600',
                       active
                         ? 'text-forest-700 dark:text-forest-300 bg-forest-50 dark:bg-forest-900/30'
                         : 'text-[var(--color-muted)] hover:text-[var(--color-text)]',
