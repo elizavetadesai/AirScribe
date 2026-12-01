@@ -1,190 +1,98 @@
-#  AirScribe - Physiotherapy Exercise Assistant
+# AirScribe — Physiotherapy Exercise Assistant
 
-A webcam-based assistant for physiotherapists. Patients practise hand-movement exercises at home and clinicians follow their progress remotely. The first module trains **fine motor control and eye–hand coordination** through air-drawing exercises (lines, shapes, then letters), for people with motor and coordination difficulties after a stroke, in neurodegenerative diseases such as Parkinson's and Alzheimer's disease, and in neurodevelopmental disorders. The webcam tracks the index fingertip in the browser — no video ever leaves the device — and a deep learning model recognises each movement and scores its accuracy and smoothness.
+AirScribe was developed as a webcam-based exercise assistant for practising hand movements through air drawing. Users draw lines, shapes and letters, receive feedback, and view their saved attempts. Clinicians can follow linked users' progress.
 
-The exercise focus comes from a consultation with a physiotherapist. AirScribe supports therapy; it is not a medical device and does not diagnose.
+For recognition, a custom **spatial convolutional neural network** was trained from random weights. The released model achieved **89.09% accuracy — 98 correct predictions out of 110 real test recordings**. MediaPipe tracks the fingertip locally in the browser; the trained AirScribe model recognises the drawing on the backend.
 
----
+The full architecture, preprocessing, training settings, data split and results are in [the model report](ml/MODEL_REPORT.md).
 
-## Full system (frontend + backend + model)
+## How it works
 
-| Folder | What it is | Guide |
-|---|---|---|
-| `src/` | React frontend (this README) | below |
-| `backend/` | FastAPI API: auth, `/predict`, history, clinician views, database, ONNX model | [backend/README.md](backend/README.md) |
-| `ml/` | Data preparation, CNN + BiGRU model, training, evaluation, ONNX export, scoring | [ml/README.md](ml/README.md) |
-
-```
-browser: webcam -> MediaPipe hand landmarks (pretrained, on-device) -> fingertip [x, y, t]
-   |  only coordinates leave the device
-   v
-backend: clean + un-mirror -> 64x64 image (CNN) + 64-step sequence (BiGRU) -> AirScribeNet (trained by us)
-         -> recognised target + confidence -> shape accuracy + smoothness (SPARC, jerk) -> database
+```text
+Webcam -> browser MediaPipe tracker -> fingertip coordinates [x, y, t]
+       -> FastAPI preprocessing -> 64 x 64 drawing image
+       -> trained spatial CNN -> recognised movement and confidence
+       -> shape similarity and smoothness -> saved session and history
 ```
 
-Targets: horizontal line, vertical line, circle, square, triangle, wave (Level 1) and L, T, S, A (Level 2).
-The model also has an "other" class for unrecognised movement. The list lives in
-`src/config/targets.js` and `ml/airscribe_ml/classes.py` and must match.
+Camera frames stay in the browser. The backend receives fingertip coordinates and the camera aspect ratio. The same preprocessing is used for training and application inference.
 
-Team data collection: open `/collect` in the running app (no account needed).
+## Model and training
 
----
+The architecture uses three convolutional blocks with 32, 64 and 128 channels, followed by 4 x 4 spatial pooling, a 128-unit projection and an 11-class output layer. The model has **550,571 trainable parameters**.
 
-## Features
+The recognised classes are horizontal line, vertical line, circle, square, triangle, wave, L, T, S, A and other.
 
-| | |
-|---|---|
-|  **In-browser hand tracking** | MediaPipe HandLandmarker runs entirely client-side |
-|  **Privacy-first** | Only fingertip XY coordinates are sent to the server |
-|  **Practice game loop** | Letter-by-letter practice with live trail feedback |
-|  **Progress dashboard** | Streaks, weekly goals, accuracy trends, per-letter performance |
-|  **Clinician view** | Linked patients' progress charts (read-only) |
-|  **Light & dark mode** | Respects system preference, toggleable in navbar |
-|  **Accessible** | 44px min touch targets, keyboard navigation, `aria-live` regions |
-|  **Mock mode** | Full frontend works without a backend (`VITE_USE_MOCK=true`) |
+The collected recordings were split by participant before augmentation. The training set contains **499 real recordings and 5,970 augmented variants**, for **6,469 training examples**. Validation and test contain **110 real recordings each** and remain unaugmented.
 
----
+Training was performed with AdamW for 40 epochs. Epoch 30 was selected using validation macro-F1, with validation loss breaking ties. The selected model obtained **110/110 validation accuracy**, **98/110 test accuracy**, and **0.90360 test macro-F1** on the existing project benchmark. The report describes the evaluation scope and class support.
 
-## Quick start
+## Application features
+
+- Browser-based fingertip tracking and live drawing trails.
+- Guided practice for lines, shapes and letters.
+- Recognition confidence, geometric shape similarity and movement smoothness.
+- Saved sessions, history and progress views.
+- Clinician access to linked users' progress.
+- Light and dark themes, keyboard controls and a frontend mock mode.
+
+## Run locally
+
+### Frontend
 
 ```bash
-# 1. Clone
-git clone <repo-url>
-cd airscribe
+npm ci
+```
 
-# 2. Install
-npm install
+Create `.env.local` from `.env.example`. To use the trained backend:
 
-# 3. Set up environment
-cp .env.example .env.local
-# VITE_USE_MOCK=true for UI work without the backend
+```dotenv
+VITE_API_URL=http://localhost:8000
+VITE_USE_MOCK=false
+```
 
-# 4. Run (mock mode — no backend required)
+```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+Open http://localhost:5173. The startup/build script prepares the pinned MediaPipe runtime and verifies the hand-model download. Camera access requires localhost or HTTPS.
 
-**Default mock login:**
-- Patient: any email **not** containing "clinic" + any password
-- Clinician: email containing "clinic" (e.g. `dr.smith@clinic.com`) + any password
+### Backend
 
----
+Create a Python virtual environment, activate it, then run from the repository root:
 
-## Environment variables
-
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `VITE_API_URL` | No | `http://localhost:8000` | Backend base URL (no trailing slash) |
-| `VITE_USE_MOCK` | No | — | Set `true` to use mock API (no backend needed) |
-
-Create a `.env` file (copy from `.env.example`):
-
-```
-VITE_API_URL=http://localhost:8000
-VITE_USE_MOCK=true
+```bash
+python -m pip install -r backend/requirements.txt
+cd backend
+python -m uvicorn app.main:app --reload --port 8000
 ```
 
----
+The committed model files are under `backend/models/`. Open http://localhost:8000/health to check model loading and http://localhost:8000/docs for the API. Configure backend environment variables as described in [backend/README.md](backend/README.md).
+
+Set `VITE_USE_MOCK=true` when running only the frontend. Mock mode does not use the trained recogniser.
 
 ## Project structure
 
-```
-src/
-├── config/
-│   └── letters.js          ← letter set (single source of truth)
-├── api/
-│   ├── client.js            ← base fetch wrapper
-│   ├── mock.js              ← mock implementations
-│   └── endpoints.js         ← all API calls
-├── contexts/
-│   ├── AuthContext.jsx      ← token + user state
-│   └── ThemeContext.jsx     ← light/dark
-├── hooks/
-│   ├── useCamera.js         ← getUserMedia + error handling
-│   └── useHandTracker.js    ← MediaPipe HandLandmarker loop
-├── components/
-│   ├── layout/              ← AppShell, Navbar, ProtectedRoute
-│   ├── ui/                  ← Button, Card, Badge, Spinner, Alert, Modal
-│   ├── practice/            ← CameraCanvas, TrailReplay, ResultCard, HandStatus
-│   └── charts/              ← TrendLine, LetterHeatmap, StreakBadge
-└── pages/
-    ├── Auth.jsx             ← sign up / log in
-    ├── Practice.jsx         ← main game loop
-    ├── Dashboard.jsx        ← patient progress
-    ├── History.jsx          ← session table + replay
-    ├── ClinicianView.jsx    ← patient list + charts
-    └── Settings.jsx         ← privacy + account deletion
-```
+| Location | Purpose |
+|---|---|
+| `src/` | React interface, camera tracking and practice flow |
+| `src/config/targets.js` | Exercise definitions |
+| `backend/` | FastAPI, accounts, prediction and session storage |
+| `backend/models/` | ONNX recogniser and model metadata |
+| `ml/airscribe_ml/` | Model, shared preprocessing and scoring |
+| `ml/MODEL_REPORT.md` | Architecture, training and results |
 
-### Changing the letter set
-
-Edit `src/config/letters.js` — all pages read from this single file:
-
-```js
-export const LETTERS = ['A', 'C', 'E', 'L', 'M', 'O', 'S', 'T', 'V', 'Z']
-```
-
----
-
-## API calls
-
-All calls are in `src/api/endpoints.js`. The backend must implement:
-
-| Method | Path | Auth | Body / params | Response |
-|---|---|---|---|---|
-| `POST` | `/auth/register` | None | `{ email, password, role }` | `{ token }` |
-| `POST` | `/auth/login` | None | `{ email, password }` | `{ token, role, name? }` |
-| `POST` | `/predict` | Bearer | `{ target_letter, points: [[x,y,t_ms],...], frame_aspect }` | `{ letter, confidence, accuracy_score, smoothness_score, session_id, ...details }` |
-| `GET` | `/history?limit=N` | Bearer | — | `[{ session_id, created, target_letter, predicted_letter, confidence, accuracy_score, smoothness_score, points }]` |
-| `GET` | `/clinician/patients` | Bearer (clinician) | — | `[{ id, name, email, sessions_total, last_active }]` |
-| `GET` | `/clinician/patients/{id}/history` | Bearer (clinician) | — | same as `/history` |
-| `POST` | `/clinician/patients` | Bearer (clinician) | `{ email }` | patient object (links an existing patient) |
-| `DELETE` | `/auth/me` | Bearer | — | 204, deletes account and all attempts |
-| `GET` | `/health` | None | — | `{ status, model_loaded, model }` |
-
-`target_letter` holds a target id (`circle`, `L`, ...). `frame_aspect` is video width / height: MediaPipe scales x by width and y by height, so the backend needs it to undo the squash.
-
-### Tracking details
-
-- Landmark **index 8** (index fingertip) from the **first detected hand**
-- Coordinates are **normalized 0–1**, stored **without mirroring** (display mirroring is CSS `transform: scaleX(-1)` only); the backend flips x and applies `frame_aspect`
-- Each point: `[x: number, y: number, t_ms: number]` (t = ms since recording start)
-- Minimum **10 points** required before submitting — shorter attempts are rejected client-side
-
----
-
-## Build & deploy
+## Build
 
 ```bash
-# Production build
 npm run build
-
-# Preview the build locally
 npm run preview
 ```
 
-The `dist/` folder is a static site, deployable to **Vercel**, Netlify, or any CDN.
+The frontend builds to `dist/`. Set `VITE_API_URL` to the deployed backend HTTPS URL and `VITE_USE_MOCK=false` for model inference. The backend needs persistent database storage and its existing authentication configuration. See [backend deployment instructions](backend/README.md#deploy).
 
-**Vercel deploy:**
-```bash
-npx vercel --prod
-```
+## Technology
 
-Set `VITE_API_URL` and optionally `VITE_USE_MOCK` as environment variables in the Vercel project settings.
+React, Vite, Tailwind CSS, MediaPipe Tasks Vision, PyTorch, ONNX Runtime, FastAPI and SQLAlchemy.
 
----
-
-## Tech stack
-
-- **React 18 + Vite** — fast dev server, optimised build
-- **Tailwind CSS v3** — utility-first styling, dark mode via `.dark` class
-- **React Router v6** — client-side routing with role-based protection
-- **Recharts** — trend line and bar charts
-- **MediaPipe Tasks Vision** — in-browser hand landmark detection (CDN)
-
----
-
-## Medical disclaimer
-
-AirScribe is an **exercise assistant** for physiotherapy, not a medical device. It is not intended to diagnose, treat, cure, or prevent any disease or medical condition. Always consult a qualified healthcare provider.
+AirScribe is a coursework exercise-assistance prototype. Its recognition and movement-feedback metrics describe the application; they are not clinical outcome measurements.

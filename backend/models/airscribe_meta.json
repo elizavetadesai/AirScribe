@@ -12,18 +12,270 @@
     "A",
     "other"
   ],
-  "mode": "fusion",
+  "mode": "spatial",
   "img_size": 64,
   "n_points": 64,
   "n_features": 6,
-  "params": 647787,
-  "trained_epoch": 3,
+  "params": 550571,
+  "trained_epoch": 30,
   "val": {
-    "loss": 0.3389274754307487,
-    "acc": 0.9981818181818182,
-    "f1": 0.9983268736329101
+    "n": 110,
+    "loss": 0.07670985771851106,
+    "accuracy": 1.0,
+    "macro_f1": 1.0,
+    "confusion": [
+      [
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        11,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ],
+    "per_class": {
+      "hline": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "vline": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "circle": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "square": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "triangle": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "wave": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "L": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "T": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "S": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "A": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 11
+      },
+      "other": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 0
+      }
+    }
   },
-  "test_people": [],
-  "exported": "2026-11-14T19:55:42+00:00",
-  "source_checkpoint": "runs/synth_only/best.pt"
+  "test_people": [
+    "P13",
+    "P27"
+  ],
+  "exported": "2026-11-29T06:50:03+00:00",
+  "source_checkpoint": "runs/server_spatial_long_restarted_20261129/best.pt",
+  "components": null,
+  "augmentation_config": null,
+  "dataset_sha256": "d0ef68403f3dab5b4133cb92930e44f38791913ac3436c5196261d70561b617d",
+  "split_strategy": "participant-held-out",
+  "initialized_from": "random weights",
+  "score_definition": "Shape similarity is geometric only; recognition confidence is separate.",
+  "test_metrics": {
+    "accuracy": 0.8909090909090909,
+    "macro_f1": 0.9035997602702409,
+    "n": 110,
+    "evaluated_on": "participant-held-out"
+  },
+  "training_data": {
+    "server_originals": 699,
+    "server_participant_ids": 15,
+    "server_train_originals": 479,
+    "legacy_other_train_only": 20,
+    "accepted_derivatives": 5970,
+    "training_rows": 6469,
+    "validation_real": 110,
+    "test_real": 110,
+    "larger_vercel_collection_included": true
+  },
+  "limitations": [
+    "No held-out other examples",
+    "Legacy other participant identity mapping unknown",
+    "Only two benchmark participant IDs; new independent participants needed"
+  ],
+  "evaluation_scope": "Validation-selected spatial CNN; previously evaluated participant benchmark, not independent confirmation",
+  "deployment_status": "Verified local showcase prototype; 89.09% known benchmark; not clinically validated",
+  "export_verification": {
+    "max_abs_difference": 6.56e-07,
+    "batch_one_passed": true
+  },
+  "checkpoint_sha256": "43376ac2ae6a9cc0b7009cc33c05e7ac163c5c6dc43726132ef6aa1a73b35ded"
 }

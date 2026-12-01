@@ -57,6 +57,9 @@ class Predictor:
     def info(self) -> dict:
         return {"mode": self.meta.get("mode"), "exported": self.meta.get("exported"),
                 "test_metrics": self.meta.get("test_metrics"), "classes": self.classes,
+                "training_data": self.meta.get("training_data"),
+                "split_strategy": self.meta.get("split_strategy"),
+                "deployment_status": self.meta.get("deployment_status"),
                 "calibrated_scores": self.bounds is not None}
 
     def predict(self, target: str, points, aspect: float | None = None) -> dict:
@@ -76,7 +79,9 @@ class Predictor:
         return {
             "letter": self.classes[best],
             "confidence": round(float(probs[best]), 4),
-            "accuracy_score": accuracy_score(p_target, similarity),
+            # Recognition confidence is not movement quality. Keep the public
+            # field for API compatibility; its value is geometric similarity.
+            "accuracy_score": accuracy_score(p_target, similarity, w_model=0.0),
             "smoothness_score": smooth["score"],
             "predicted_name": DISPLAY_NAMES.get(self.classes[best], self.classes[best]),
             "target_probability": round(p_target, 4),

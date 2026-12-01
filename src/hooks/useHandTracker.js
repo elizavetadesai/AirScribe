@@ -1,7 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react'
 
-const MEDIAPIPE_CDN =
-  'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+const TRACKER_ASSETS = `${import.meta.env.BASE_URL}mediapipe`
 
 const MIN_DETECTION_CONFIDENCE = 0.6
 const HAND_DISAPPEAR_WARNING_MS = 1500 // warn after 1.5 s without hand
@@ -35,6 +34,7 @@ export function useHandTracker(videoRef) {
   const startTimeRef = useRef(null)
   const trailRef = useRef([])
   const handGoneAtRef = useRef(null)
+  const lastVideoTimeRef = useRef(-1)
 
   // ── Load MediaPipe ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -45,12 +45,11 @@ export function useHandTracker(videoRef) {
         const { HandLandmarker, FilesetResolver } =
           await import('@mediapipe/tasks-vision')
 
-        const vision = await FilesetResolver.forVisionTasks(MEDIAPIPE_CDN)
+        const vision = await FilesetResolver.forVisionTasks(`${TRACKER_ASSETS}/wasm`)
 
-        const landmarker = await HandLandmarker.createFromOptions(vision, {
+        const options = {
           baseOptions: {
-            modelAssetPath:
-              'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+            modelAssetPath: `${TRACKER_ASSETS}/hand_landmarker.task`,
             delegate: 'GPU',
           },
           runningMode: 'VIDEO',
@@ -58,22 +57,36 @@ export function useHandTracker(videoRef) {
           minHandDetectionConfidence: MIN_DETECTION_CONFIDENCE,
           minHandPresenceConfidence: MIN_DETECTION_CONFIDENCE,
           minTrackingConfidence: MIN_DETECTION_CONFIDENCE,
-        })
+        }
+        let landmarker
+        try {
+          landmarker = await HandLandmarker.createFromOptions(vision, options)
+        } catch {
+          landmarker = await HandLandmarker.createFromOptions(vision, {
+            ...options, baseOptions: { ...options.baseOptions, delegate: 'CPU' },
+          })
+        }
 
         if (!cancelled) {
           landmarkerRef.current = landmarker
           setIsReady(true)
+        } else {
+          landmarker.close()
         }
       } catch (err) {
         if (!cancelled) {
           console.error('MediaPipe load error:', err)
-          setInitError('Could not load the hand-tracking model. Check your internet connection and reload.')
+          setInitError('Could not load the hand tracker. Reload the page or try a supported browser.')
         }
       }
     }
 
     loadMediaPipe()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      landmarkerRef.current?.close()
+      landmarkerRef.current = null
+    }
   }, [])
 
   // ── Detection loop ─────────────────────────────────────────────────────────
@@ -85,6 +98,12 @@ export function useHandTracker(videoRef) {
       rafRef.current = requestAnimationFrame(detect)
       return
     }
+    // Avoid treating the same decoded frame as multiple movement samples.
+    if (video.currentTime === lastVideoTimeRef.current) {
+      rafRef.current = requestAnimationFrame(detect)
+      return
+    }
+    lastVideoTimeRef.current = video.currentTime
 
     const now = performance.now()
     let result

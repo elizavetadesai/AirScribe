@@ -1,6 +1,7 @@
 # Node / Vite
 node_modules/
 dist/
+public/mediapipe/
 *.local
 
 # Secrets
@@ -13,6 +14,9 @@ backend/.env
 __pycache__/
 *.pyc
 .venv/
+.venv-training/
+.venv-training312/
+.colab-auth/
 venv/
 .pytest_cache/
 
@@ -23,6 +27,7 @@ backend/*.db
 ml/data/
 ml/runs/
 ml/models/
+ml/runtime-repair/
 ml/hand-drawn-shapes-dataset/
 ml/recordings/
 *.ndjson
